@@ -1,12 +1,14 @@
-name: Deploy
+name: Verify and Deploy
 
 on:
+  pull_request:
+    branches: [main]
   push:
     branches: [main]
   workflow_dispatch:
 
 concurrency:
-  group: deploy-production
+  group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -21,6 +23,7 @@ jobs:
       - run: npm ci
       - run: npm run verify
       - uses: actions/upload-artifact@v4
+        if: github.event_name == 'push'
         with:
           name: dist
           path: dist
@@ -30,7 +33,7 @@ jobs:
   deploy:
     needs: build
     runs-on: ubuntu-latest
-    if: github.ref == 'refs/heads/main'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     steps:
       - uses: actions/download-artifact@v4
         with:
